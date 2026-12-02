@@ -1,0 +1,1 @@
+Critical technical specification: Nominal voltage 400V, Inverter capacity 5MW.

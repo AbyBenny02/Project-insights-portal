@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OHM - Project Insights Portal</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- Top Nav -->
+    <header class="topbar">
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <button id="menu-toggle" class="icon-btn" title="Toggle navigation menu">☰</button>
+            <div style="display: flex; align-items: center; gap: 0.6rem; cursor: pointer;" onclick="window.location.hash='#dashboard'">
+                <img src="/static/ohm_logo.jpg" alt="OHM Logo" style="height: 34px; width: 34px; object-fit: contain; border-radius: 4px;">
+                <span class="logo" style="font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em;">Project Insights Portal</span>
+            </div>
+        </div>
+
+        <div class="account-menu">
+            <!-- Global AI Assistant Search Bar -->
+            <div class="ai-top-bar" id="ai-top-bar" style="display:none;">
+                <span style="font-size: 1rem; margin-right: 2px;">🤖</span>
+                <input type="text" id="top-ai-query" placeholder="Ask anything to AI (Gemini)..." style="width: 240px; border:none; padding:4px 8px; outline:none; font-size:0.85rem;">
+                <button id="top-ai-submit" class="primary" style="padding: 4px 10px; font-size: 0.8rem; border-radius: 4px;">Ask</button>
+                <button id="top-ai-key-btn" title="Set Google AI Studio Gemini API Key" style="padding: 4px 8px; font-size: 0.8rem; border-radius: 4px; border: 1px solid var(--border);" onclick="openApiKeyModal()">🔑</button>
+            </div>
+
+            <button id="theme-toggle" class="icon-btn" title="Toggle light/dark theme">🌓</button>
+            <span id="user-badge" style="font-size: 0.9rem; font-weight: 500;"></span>
+            <button id="logout-btn" style="display:none; padding: 4px 10px; font-size: 0.85rem;">Logout</button>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <!-- Collapsible Sidebar Navigation -->
+        <nav class="sidebar" id="sidebar" style="display:none;">
+            <a href="#dashboard" class="nav-link" id="nav-dashboard">Overview</a>
+            <a href="#projects" class="nav-link" id="nav-projects">Projects</a>
+            <a href="#reports" class="nav-link" id="nav-reports">Reports</a>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main id="app-root"></main>
+    </div>
+
+    <!-- Inline Preview Modal (HTML5 Dialog) -->
+    <dialog id="preview-modal">
+        <div class="modal-header">
+            <h3 id="modal-title" style="margin: 0;">Document Preview</h3>
+            <button id="close-modal" style="padding: 2px 8px; cursor: pointer;">✖</button>
+        </div>
+        <div class="modal-body" id="modal-content" style="margin-top: 1rem; max-height: 65vh; overflow-y: auto;"></div>
+    </dialog>
+
+    <!-- Review Dialog (HTML5 Dialog) -->
+    <dialog id="review-modal">
+        <div class="modal-header">
+            <h3 style="margin:0;">Record Project Review</h3>
+            <button id="close-review-modal" style="padding: 2px 8px; cursor: pointer;">✖</button>
+        </div>
+        <div class="modal-body" style="margin-top: 1rem;">
+            <p style="margin-top: 0; color: var(--text-secondary); font-size: 0.9rem;">Record milestone audit observations and refresh review timestamp:</p>
+            <textarea id="review-notes-input" placeholder="e.g. Schematic verified, component sizing approved, safety compliance check passed." style="width: 100%; height: 90px;"></textarea>
+            <div style="margin-top: 1rem; display: flex; justify-content: flex-end; gap: 0.5rem;">
+                <button onclick="document.getElementById('review-modal').close()">Cancel</button>
+                <button class="primary" onclick="submitProjectReview()">Confirm & Save</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Gemini API Key Configuration Dialog -->
+    <dialog id="api-key-modal">
+        <div class="modal-header">
+            <h3 style="margin:0;">Connect Google Gemini</h3>
+            <button onclick="document.getElementById('api-key-modal').close()" style="padding: 2px 8px; cursor: pointer;">✖</button>
+        </div>
+        <div class="modal-body" style="margin-top: 1rem;">
+            <p style="margin-top:0; font-size:0.9rem; color:var(--text-secondary);">
+                Enter your <strong>Google AI Studio API Key</strong> to connect live Gemini models for natural language technical inquiries and document analysis.
+            </p>
+            <input type="password" id="gemini-key-input" placeholder="AIzaSy..." style="width: 100%; margin-bottom: 0.75rem;">
+            <div id="gemini-key-status" style="font-size:0.85rem; margin-bottom: 0.75rem;"></div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" style="font-size:0.8rem; color:var(--accent);">Get free key from Google AI Studio ↗</a>
+                <div>
+                    <button onclick="document.getElementById('api-key-modal').close()">Cancel</button>
+                    <button class="primary" onclick="saveGeminiApiKey()">Save Key</button>
+                </div>
+            </div>
+        </div>
+    </dialog>
+    
+    <!-- AI Assistant Drawer -->
+    <div id="ai-drawer" class="drawer">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+                <span style="font-size:1.2rem;">🤖</span>
+                <h3 style="margin: 0;" id="ai-drawer-title">AI Assistant</h3>
+            </div>
+            <button id="close-drawer" style="padding: 2px 8px; cursor: pointer;" title="Close drawer">✖</button>
+        </div>
+        <div class="chips">
+            <button class="chip" onclick="askAI('Summarize technical specifications')">Summarize Specs</button>
+            <button class="chip" onclick="askAI('Find safety notes and requirements')">Safety Notes</button>
+            <button class="chip" onclick="askAI('What is the electrical busbar and voltage?')">Busbar & Voltage</button>
+            <button class="chip" onclick="askAI('Explain MCC vs PCC panel functionality')">MCC vs PCC</button>
+        </div>
+        <textarea id="ai-question" placeholder="Ask any technical, schematic, or project question..." style="width: 100%; height: 80px; margin-top: 0.8rem;"></textarea>
+        <button class="primary" style="margin-top: 0.5rem; width: 100%;" onclick="submitAI()">Ask Assistant</button>
+        <div id="ai-response" style="margin-top: 1rem; max-height: calc(100vh - 350px); overflow-y: auto;"></div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
